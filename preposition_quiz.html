@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>전치사 퀴즈</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f4f6f8;
+      color: #1f2937;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 980px;
+      margin: 40px auto;
+      padding: 24px;
+    }
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+    h1, h2 { margin-top: 0; }
+    .subtitle {
+      color: #4b5563;
+      margin-bottom: 0;
+    }
+    .question {
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+      background: #fcfcfd;
+    }
+    .question-number {
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .word {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #111827;
+    }
+    .meaning {
+      color: #4b5563;
+      margin: 4px 0 12px;
+    }
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+    }
+    button.choice {
+      border: 1px solid #d1d5db;
+      background: white;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: 0.15s ease;
+    }
+    button.choice:hover { transform: translateY(-1px); }
+    button.choice.correct {
+      background: #dcfce7;
+      border-color: #22c55e;
+    }
+    button.choice.wrong {
+      background: #fee2e2;
+      border-color: #ef4444;
+    }
+    button.choice.locked {
+      cursor: default;
+      opacity: 0.95;
+    }
+    .result {
+      margin-top: 12px;
+      font-weight: 700;
+    }
+    .explanation {
+      margin-top: 8px;
+      color: #374151;
+      background: #f9fafb;
+      padding: 10px 12px;
+      border-radius: 10px;
+      display: none;
+    }
+    .controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    .main-btn {
+      border: none;
+      padding: 12px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 700;
+      background: #111827;
+      color: white;
+    }
+    .main-btn.secondary {
+      background: #6b7280;
+    }
+    #scoreBox {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+    .footer-note {
+      color: #6b7280;
+      font-size: 0.92rem;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>전치사 퀴즈</h1>
+      <p class="subtitle">단어 뒤에 오는 올바른 전치사를 고르는 퀴즈</p>
+      <div id="scoreBox">점수: 0 / 16</div>
+      <div class="controls">
+        <button class="main-btn" onclick="resetQuiz()">다시 풀기</button>
+        <button class="main-btn secondary" onclick="showAllAnswers()">정답 한꺼번에 보기</button>
+      </div>
+      <p class="footer-note">문제를 클릭해서 풀고, 아래 설명으로 같이 복습하면 된다.</p>
+    </div>
+
+    <div id="quiz"></div>
+  </div>
+
+  <script>
+    const quizData = [
+      {
+        word: 'partial',
+        prompt: 'be partial ___ something',
+        meaning: '~을 특히 좋아하다, 선호하다',
+        answer: 'to',
+        options: ['to', 'with', 'for', 'on'],
+        explanation: 'partial to: 어떤 것을 특히 좋아하거나 편드는 느낌으로 쓰인다.'
+      },
+      {
+        word: 'concur',
+        prompt: 'concur ___ an opinion',
+        meaning: '의견에 동의하다',
+        answer: 'with',
+        options: ['to', 'with', 'for', 'in'],
+        explanation: 'concur with: 의견, 판단, 사람의 말에 동의하다는 뜻이다.'
+      },
+      {
+        word: 'correlate',
+        prompt: 'correlate ___ high temperatures',
+        meaning: '~와 상관관계가 있다',
+        answer: 'with',
+        options: ['with', 'to', 'for', 'on'],
+        explanation: 'correlate with: 두 대상 사이의 관련성, 상관관계를 말할 때 쓴다.'
+      },
+      {
+        word: 'equivalent',
+        prompt: 'equivalent ___ five miles',
+        meaning: '~와 동등한, ~에 해당하는',
+        answer: 'to',
+        options: ['to', 'with', 'of', 'for'],
+        explanation: 'equivalent to: 가치, 양, 의미, 기능 등이 같을 때 쓴다.'
+      },
+      {
+        word: 'foresight',
+        prompt: 'foresight ___ saving money early',
+        meaning: '~에 대한 선견지명',
+        answer: 'in',
+        options: ['for', 'with', 'in', 'to'],
+        explanation: 'foresight in: 어떤 행동이나 판단에서 앞을 내다보는 능력을 말한다.'
+      },
+      {
+        word: 'interject',
+        prompt: 'interject ___ a comment',
+        meaning: '(말을) 불쑥 끼어들다',
+        answer: 'with',
+        options: ['with', 'to', 'at', 'for'],
+        explanation: 'interject with: 말, 의견, 농담 등을 끼어 넣을 때 자주 쓴다.'
+      },
+      {
+        word: 'monopoly',
+        prompt: 'monopoly ___ the market',
+        meaning: '~에 대한 독점',
+        answer: 'on',
+        options: ['in', 'on', 'over', 'with'],
+        explanation: 'monopoly on: 어떤 분야나 시장을 독점한다는 뜻이다.'
+      },
+      {
+        word: 'object',
+        prompt: 'objected ___ the proposal',
+        meaning: '~에 반대하다',
+        answer: 'to',
+        options: ['to', 'against', 'with', 'for'],
+        explanation: 'object to: 반대하다. 동사 object 뒤에는 보통 to가 온다.'
+      },
+      {
+        word: 'unison',
+        prompt: 'in ___',
+        meaning: '일제히, 동시에',
+        answer: 'unison',
+        options: ['unison', 'union', 'uniform', 'unity'],
+        explanation: '표현 전체가 in unison이다. 전치사 문제라기보다 숙어로 외우면 된다.'
+      },
+      {
+        word: 'enamored',
+        prompt: 'enamored ___ the speaker',
+        meaning: '~에게 매료된',
+        answer: 'with',
+        options: ['with', 'to', 'for', 'on'],
+        explanation: 'enamored with: 사람이나 사물에 반하거나 깊이 매료된 상태를 말한다.'
+      },
+      {
+        word: 'capitalize',
+        prompt: 'capitalize ___ the opportunity',
+        meaning: '기회를 이용하다',
+        answer: 'on',
+        options: ['on', 'with', 'for', 'at'],
+        explanation: 'capitalize on: 기회, 강점, 상황을 잘 활용하다는 뜻이다.'
+      },
+      {
+        word: 'inclination',
+        prompt: 'inclination ___ music',
+        meaning: '~에 대한 성향, 경향',
+        answer: 'toward',
+        options: ['toward', 'for', 'with', 'on'],
+        explanation: 'inclination toward/to 둘 다 가능하지만, 여기서는 toward를 정답으로 두었다.'
+      },
+      {
+        word: 'proclivity',
+        prompt: 'proclivity ___ gambling',
+        meaning: '~하는 성향',
+        answer: 'for',
+        options: ['for', 'to', 'toward', 'with'],
+        explanation: 'proclivity for: 특정 행동이나 습관에 대한 성향을 말한다.'
+      },
+      {
+        word: 'credence',
+        prompt: 'give credence ___ rumors',
+        meaning: '~을 믿다, 신빙성을 주다',
+        answer: 'to',
+        options: ['to', 'for', 'with', 'on'],
+        explanation: 'credence to: 보통 give/add credence to 형태로 많이 나온다.'
+      },
+      {
+        word: 'synonymous',
+        prompt: 'synonymous ___ innovation',
+        meaning: '~와 동의어인, ~와 거의 같은 의미인',
+        answer: 'with',
+        options: ['with', 'to', 'for', 'of'],
+        explanation: 'synonymous with: 의미상 거의 같거나 강하게 연결될 때 쓴다.'
+      },
+      {
+        word: 'partisan',
+        prompt: 'partisan ___ one side',
+        meaning: '한쪽 편만 드는, 편파적인',
+        answer: 'toward',
+        options: ['toward', 'with', 'on', 'for'],
+        explanation: 'partisan은 보통 형용사 자체로 "편파적인"으로 많이 쓰인다. 엄밀한 고정 전치사 표현보다 한쪽에 치우친 방향성을 보여 주기 위해 toward를 넣었다. 시험에서는 partisan media, partisan politics처럼 전치사 없이도 자주 나온다.'
+      }
+    ];
+
+    let score = 0;
+    let answered = 0;
+
+    function shuffle(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    function renderQuiz() {
+      const quizEl = document.getElementById('quiz');
+      quizEl.innerHTML = '';
+      const randomized = quizData.map(q => ({ ...q, options: shuffle(q.options) }));
+
+      randomized.forEach((q, index) => {
+        const card = document.createElement('div');
+        card.className = 'card question';
+        card.innerHTML = `
+          <div class="question-number">문제 ${index + 1}</div>
+          <div class="word">${q.word}</div>
+          <div><strong>${q.prompt}</strong></div>
+          <div class="meaning">뜻: ${q.meaning}</div>
+          <div class="choices" id="choices-${index}"></div>
+          <div class="result" id="result-${index}"></div>
+          <div class="explanation" id="explanation-${index}">${q.explanation}</div>
+        `;
+        quizEl.appendChild(card);
+
+        const choicesEl = card.querySelector(`#choices-${index}`);
+        q.options.forEach(option => {
+          const btn = document.createElement('button');
+          btn.className = 'choice';
+          btn.textContent = option;
+          btn.onclick = () => checkAnswer(index, q.answer, option);
+          choicesEl.appendChild(btn);
+        });
+      });
+    }
+
+    function checkAnswer(index, correctAnswer, selected) {
+      const choices = document.querySelectorAll(`#choices-${index} .choice`);
+      const result = document.getElementById(`result-${index}`);
+      const explanation = document.getElementById(`explanation-${index}`);
+
+      const alreadyLocked = [...choices].some(btn => btn.classList.contains('locked'));
+      if (alreadyLocked) return;
+
+      answered += 1;
+
+      choices.forEach(btn => {
+        btn.classList.add('locked');
+        if (btn.textContent === correctAnswer) {
+          btn.classList.add('correct');
+        }
+        if (btn.textContent === selected && selected !== correctAnswer) {
+          btn.classList.add('wrong');
+        }
+      });
+
+      if (selected === correctAnswer) {
+        score += 1;
+        result.textContent = '정답';
+        result.style.color = '#15803d';
+      } else {
+        result.textContent = `오답 · 정답: ${correctAnswer}`;
+        result.style.color = '#b91c1c';
+      }
+
+      explanation.style.display = 'block';
+      updateScore();
+    }
+
+    function updateScore() {
+      document.getElementById('scoreBox').textContent = `점수: ${score} / ${quizData.length}`;
+    }
+
+    function resetQuiz() {
+      score = 0;
+      answered = 0;
+      updateScore();
+      renderQuiz();
+    }
+
+    function showAllAnswers() {
+      quizData.forEach((q, index) => {
+        const result = document.getElementById(`result-${index}`);
+        const explanation = document.getElementById(`explanation-${index}`);
+        if (!result || !explanation) return;
+        if (!result.textContent) {
+          result.textContent = `정답: ${q.answer}`;
+          result.style.color = '#1d4ed8';
+        }
+        explanation.style.display = 'block';
+      });
+    }
+
+    renderQuiz();
+    updateScore();
+  </script>
+</body>
+</html>
